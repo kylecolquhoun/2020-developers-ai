@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -45,6 +46,14 @@ export default function Home() {
             generate ready-to-show demo sites, draft outreach emails, and send
             quotes from one shared SaaS dashboard.
           </p>
+          <div className="mt-5">
+            <Link
+              href="/dashboard"
+              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            >
+              Open working prototype
+            </Link>
+          </div>
         </section>
 
         <section className="grid gap-4 md:grid-cols-2">
@@ -66,8 +75,9 @@ export default function Home() {
             <ul className="mt-3 space-y-2 text-sm text-zinc-600 dark:text-zinc-300">
               <li>Done: Next.js app scaffolded in `apps/web`</li>
               <li>Done: Brand logo added with dark-mode invert</li>
-              <li>In progress: GitHub project and CI foundations</li>
-              <li>Next: Clerk auth + role-aware dashboard shell</li>
+              <li>Done: GitHub project and CI foundations</li>
+              <li>Done: Multi-page dashboard prototype</li>
+              <li>Next: Clerk auth + Supabase persistence</li>
             </ul>
           </div>
         </section>

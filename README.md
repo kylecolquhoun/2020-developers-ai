@@ -13,10 +13,35 @@ Multi-user SaaS for discovering local businesses without websites, generating de
 1. Install dependencies:
    - `cd apps/web`
    - `npm install`
-2. Run locally:
+2. Configure environment:
+   - copy `apps/web/.env.example` to `apps/web/.env.local`
+   - add Clerk and Supabase keys when available
+3. Optional database bootstrap (Supabase SQL editor):
+   - run `db/schema.sql`
+   - run `db/rls.sql`
+   - run `db/seeds.sql`
+4. Run locally:
    - `npm run dev`
-3. Open:
+5. Open:
    - `http://localhost:3000`
+
+If Supabase is not configured, the app automatically runs in prototype mode with seeded in-memory data.
+
+## Live Mode Setup (Clerk + Supabase)
+
+1. In Clerk dashboard, create an app and copy:
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+   - `CLERK_SECRET_KEY`
+2. In Supabase project settings/API, copy:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-only)
+3. Paste all values into `apps/web/.env.local`.
+4. Run SQL files in order from the Supabase SQL editor:
+   - `db/schema.sql`
+   - `db/rls.sql`
+   - `db/seeds.sql` (optional seed data)
+5. Restart dev server: `npm run dev` from `apps/web`.
+6. Open `/dashboard` and confirm the **Live setup checklist** shows all PASS.
 
 ## Branding
 
@@ -27,3 +52,19 @@ Multi-user SaaS for discovering local businesses without websites, generating de
 
 - `main` is protected and production-ready.
 - Work happens via short-lived feature/fix/chore branches and pull requests.
+
+## Secrets Management
+
+- Never commit secrets to git. Keep all runtime secrets in `apps/web/.env.local`.
+- `.env` and `.env.*` are ignored by git at repo and app level.
+- CI runs a secret scan workflow on every push/PR to `main`:
+  - `.github/workflows/secret-scan.yml`
+- Local pre-commit protection is available:
+  - hook script: `.githooks/pre-commit`
+  - scanner: `scripts/secret-precommit-check.mjs`
+  - install once per clone with:
+    - `git config core.hooksPath .githooks`
+- If a secret is ever exposed:
+  - rotate it immediately in Clerk/Supabase dashboards
+  - remove it from git history if required
+  - replace local values and restart the app
