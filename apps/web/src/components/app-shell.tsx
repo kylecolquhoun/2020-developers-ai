@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ReactNode } from "react";
-import { getAuthContext, isAdminRole } from "@/lib/auth";
+import { canAccessAdmin, getAuthContext } from "@/lib/auth";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard" },
@@ -19,7 +19,12 @@ type AppShellProps = {
 
 export async function AppShell({ title, description, children }: AppShellProps) {
   const auth = await getAuthContext();
-  const canSeeAdmin = !auth.clerkEnabled || !auth.isSignedIn || isAdminRole(auth.role);
+  const canSeeAdmin = canAccessAdmin({
+    clerkEnabled: auth.clerkEnabled,
+    isSignedIn: auth.isSignedIn,
+    role: auth.role,
+    email: auth.email,
+  });
   const roleBadge = auth.clerkEnabled
     ? auth.isSignedIn
       ? auth.role

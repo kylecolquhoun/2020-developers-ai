@@ -40,8 +40,11 @@ If Supabase is not configured, the app automatically runs in prototype mode with
    - `db/schema.sql`
    - `db/rls.sql`
    - `db/seeds.sql` (optional seed data)
-5. Restart dev server: `npm run dev` from `apps/web`.
-6. Open `/dashboard` and confirm the **Live setup checklist** shows all PASS.
+5. Run verification query pack:
+   - `db/verify.sql`
+   - confirm RLS is enabled and review policies/grants output
+6. Restart dev server: `npm run dev` from `apps/web`.
+7. Open `/dashboard` and confirm the **Live setup checklist** shows all PASS.
 
 ## Branding
 
@@ -57,6 +60,7 @@ If Supabase is not configured, the app automatically runs in prototype mode with
 
 - Never commit secrets to git. Keep all runtime secrets in `apps/web/.env.local`.
 - `.env` and `.env.*` are ignored by git at repo and app level.
+- Keep `ALLOW_BOOTSTRAP_ADMIN_OVERRIDE=false` in production. Enable only as temporary break-glass recovery.
 - CI runs a secret scan workflow on every push/PR to `main`:
   - `.github/workflows/secret-scan.yml`
 - Local pre-commit protection is available:
@@ -68,3 +72,22 @@ If Supabase is not configured, the app automatically runs in prototype mode with
   - rotate it immediately in Clerk/Supabase dashboards
   - remove it from git history if required
   - replace local values and restart the app
+
+## Deployment Readiness Smoke Test
+
+- Clerk:
+  - user can sign in and lands on app routes
+  - target org is selected and admin can open `/admin`
+- Admin:
+  - invite flow sends an org invitation
+  - member role update works for `org:member` and `org:admin`
+- Leads:
+  - create lead manually
+  - import CSV with mixed duplicates and confirm summary counts
+  - generate site from a lead and see it in `/sites`
+- Outreach/Quotes:
+  - outreach subject auto-fills if left blank
+  - quote form presets appear and submit works
+- Safety:
+  - run `db/verify.sql` and review policies/grants
+  - `npm run lint` and `npm run build` both pass

@@ -1,11 +1,41 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { isClerkConfigured } from "@/lib/env";
+import { env, isClerkConfigured, parseCommaSeparated } from "@/lib/env";
+
+const DEFAULT_BOOTSTRAP_ADMIN_EMAILS = ["kylecolquhoun99@gmail.com"];
+const BOOTSTRAP_ADMIN_EMAILS = new Set(
+  parseCommaSeparated(env.siteAdminEmails).length > 0
+    ? parseCommaSeparated(env.siteAdminEmails)
+    : DEFAULT_BOOTSTRAP_ADMIN_EMAILS,
+);
 
 export function isAdminRole(role: string | null | undefined): boolean {
   if (!role) {
     return false;
   }
   return role === "admin" || role.endsWith(":admin");
+}
+
+export function isBootstrapAdmin(email: string | null | undefined): boolean {
+  if (!env.allowBootstrapAdminOverride) {
+    return false;
+  }
+  const normalized = email?.toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  return BOOTSTRAP_ADMIN_EMAILS.has(normalized);
+}
+
+export function canAccessAdmin(input: {
+  clerkEnabled: boolean;
+  isSignedIn: boolean;
+  role: string | null | undefined;
+  email: string | null | undefined;
+}): boolean {
+  if (!input.clerkEnabled || !input.isSignedIn) {
+    return true;
+  }
+  return isAdminRole(input.role) || isBootstrapAdmin(input.email);
 }
 
 export async function getAuthContext() {

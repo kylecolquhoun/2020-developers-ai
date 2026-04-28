@@ -90,11 +90,23 @@ function mapDbDemoSite(row: DbDemoSiteRow): DemoSite {
 
 async function getCurrentClerkOrgId(): Promise<string | null> {
   if (!isClerkConfigured) {
-    return null;
+    return "org_prototype";
   }
 
   const authState = await auth();
-  return authState.orgId ?? null;
+  if (authState.orgId) {
+    return authState.orgId;
+  }
+
+  // Fallback for users signed in without an active Clerk organization:
+  // create/use a personal workspace org key so app flows still work.
+  if (authState.userId) {
+    return `personal_${authState.userId}`;
+  }
+
+  // Last-resort fallback so solo users can continue even when org context
+  // is missing from session.
+  return "org_prototype";
 }
 
 async function getOrgRowId(): Promise<string | null> {
@@ -103,31 +115,54 @@ async function getOrgRowId(): Promise<string | null> {
     return null;
   }
 
-  const clerkOrgId = await getCurrentClerkOrgId();
-  if (!clerkOrgId) {
-    return null;
-  }
+  const clerkOrgId = (await getCurrentClerkOrgId()) ?? "org_prototype";
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from("organizations")
     .select("id")
     .eq("clerk_org_id", clerkOrgId)
     .maybeSingle();
 
+  if (existingError) {
+    console.error("Failed to look up organization row:", existingError.message);
+  }
+
   if (existing?.id) {
     return existing.id as string;
   }
 
+  const organizationName = clerkOrgId.startsWith("personal_")
+    ? "Personal Workspace"
+    : clerkOrgId === "org_prototype"
+      ? "Default Workspace"
+      : "Clerk Organization";
+
   const { data: created, error } = await supabase
     .from("organizations")
-    .insert({
-      clerk_org_id: clerkOrgId,
-      name: "Clerk Organization",
-    })
+    .upsert(
+      {
+        clerk_org_id: clerkOrgId,
+        name: organizationName,
+      },
+      { onConflict: "clerk_org_id" },
+    )
     .select("id")
     .single();
 
   if (error || !created?.id) {
+    console.error("Failed to create organization row:", error?.message);
+
+    // Last-resort fallback to prototype org row.
+    const { data: fallbackRow } = await supabase
+      .from("organizations")
+      .select("id")
+      .eq("clerk_org_id", "org_prototype")
+      .maybeSingle();
+
+    if (fallbackRow?.id) {
+      return fallbackRow.id as string;
+    }
+
     return null;
   }
 
@@ -170,7 +205,11 @@ export async function createLead(input: {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return { ok: false, message: "No active organization selected." };
+    return {
+      ok: false,
+      message:
+        "No active organization selected. Sign out/in once, then retry. If it persists, ensure organizations table exists.",
+    };
   }
 
   const payload = {
@@ -237,7 +276,11 @@ export async function createDemoSite(input: {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return { ok: false, message: "No active organization selected." };
+    return {
+      ok: false,
+      message:
+        "No active organization selected. Sign out/in once, then retry. If it persists, ensure organizations table exists.",
+    };
   }
 
   const { data: leadRow } = await supabase
@@ -308,7 +351,11 @@ export async function createOutreach(input: {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return { ok: false, message: "No active organization selected." };
+    return {
+      ok: false,
+      message:
+        "No active organization selected. Sign out/in once, then retry. If it persists, ensure organizations table exists.",
+    };
   }
 
   const { data: leadRow } = await supabase
@@ -379,7 +426,11 @@ export async function createQuote(input: {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return { ok: false, message: "No active organization selected." };
+    return {
+      ok: false,
+      message:
+        "No active organization selected. Sign out/in once, then retry. If it persists, ensure organizations table exists.",
+    };
   }
 
   const { data: leadRow } = await supabase
