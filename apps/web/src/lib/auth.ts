@@ -8,6 +8,12 @@ const BOOTSTRAP_ADMIN_EMAILS = new Set(
     : DEFAULT_BOOTSTRAP_ADMIN_EMAILS,
 );
 
+if (process.env.NODE_ENV === "production" && env.allowBootstrapAdminOverride) {
+  console.warn(
+    "ALLOW_BOOTSTRAP_ADMIN_OVERRIDE is enabled in production. Disable it after recovery.",
+  );
+}
+
 export function isAdminRole(role: string | null | undefined): boolean {
   if (!role) {
     return false;

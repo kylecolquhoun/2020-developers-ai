@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import Papa from "papaparse";
 import { createDemoSite, createLead, getLeads } from "@/lib/data";
 
 export async function createLeadAction(
@@ -36,45 +37,36 @@ type CsvLeadRow = {
 };
 
 function parseCsvRows(csvText: string): CsvLeadRow[] {
-  const lines = csvText
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (lines.length < 2) {
+  const parsed = Papa.parse<Record<string, string>>(csvText, {
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: (header) => header.trim().toLowerCase(),
+  });
+
+  if (parsed.errors.length > 0) {
     return [];
   }
 
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
-  const businessIdx = headers.findIndex((h) => h === "businessname" || h === "business_name" || h === "business");
-  const categoryIdx = headers.findIndex((h) => h === "category");
-  const cityIdx = headers.findIndex((h) => h === "city");
-  const emailIdx = headers.findIndex((h) => h === "email");
-
-  if (businessIdx < 0 || categoryIdx < 0 || cityIdx < 0) {
+  const headers = parsed.meta.fields ?? [];
+  const hasBusinessHeader = headers.some(
+    (header) =>
+      header === "businessname" ||
+      header === "business_name" ||
+      header === "business",
+  );
+  if (!hasBusinessHeader || !headers.includes("category") || !headers.includes("city")) {
     return [];
   }
 
-  const rows: CsvLeadRow[] = [];
-  for (const line of lines.slice(1)) {
-    const cols = line.split(",").map((c) => c.trim());
-    const businessName = cols[businessIdx] ?? "";
-    const category = cols[categoryIdx] ?? "";
-    const city = cols[cityIdx] ?? "";
-    const email = emailIdx >= 0 ? cols[emailIdx] ?? "" : "";
-
-    if (!businessName || !category || !city) {
-      continue;
-    }
-
-    rows.push({
-      businessName,
-      category,
-      city,
-      email: email || undefined,
-    });
-  }
-
-  return rows;
+  return parsed.data
+    .map((row) => {
+      const businessName = (row.businessname || row.business_name || row.business || "").trim();
+      const category = (row.category || "").trim();
+      const city = (row.city || "").trim();
+      const email = (row.email || "").trim();
+      return { businessName, category, city, email: email || undefined };
+    })
+    .filter((row) => row.businessName && row.category && row.city);
 }
 
 export async function importLeadsCsvAction(
