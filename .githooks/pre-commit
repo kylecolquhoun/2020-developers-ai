@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+
+node scripts/secret-precommit-check.mjs
+RESULT=$?
+
+if [ $RESULT -ne 0 ]; then
+  echo "pre-commit: blocked due to potential secret leak."
+  exit $RESULT
+fi
+
+exit 0
