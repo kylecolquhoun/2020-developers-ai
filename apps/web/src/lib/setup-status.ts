@@ -29,6 +29,11 @@ export async function getSetupChecks(): Promise<SetupCheck[]> {
       ok: Boolean(env.supabaseServiceRoleKey || env.supabaseAnonKey),
       hint: "Set SUPABASE_SERVICE_ROLE_KEY (recommended) or NEXT_PUBLIC_SUPABASE_ANON_KEY",
     },
+    {
+      label: "Supabase service role key",
+      ok: Boolean(env.supabaseServiceRoleKey),
+      hint: "Set SUPABASE_SERVICE_ROLE_KEY for server-side writes and budget guardrails",
+    },
   ];
 
   if (isSupabaseConfigured) {
@@ -39,6 +44,16 @@ export async function getSetupChecks(): Promise<SetupCheck[]> {
         label: "Database schema applied",
         ok: !error,
         hint: "Run db/schema.sql and db/rls.sql in Supabase SQL editor",
+      });
+
+      const { error: usageError } = await supabase
+        .from("usage_counters")
+        .select("id")
+        .limit(1);
+      checks.push({
+        label: "Usage counters table applied",
+        ok: !usageError,
+        hint: "Run latest db/schema.sql to add usage_counters",
       });
     }
   }

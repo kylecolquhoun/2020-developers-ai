@@ -13,6 +13,11 @@ export default async function QuotesPage() {
     >
       <CreateQuoteForm leads={leads} />
       <section className="grid gap-4">
+        {quotes.length === 0 ? (
+          <article className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            No quotes yet. Create one above to prepare an offer for a lead.
+          </article>
+        ) : null}
         {quotes.map((quote) => {
           const lead = leads.find((entry) => entry.id === quote.leadId);
           return (

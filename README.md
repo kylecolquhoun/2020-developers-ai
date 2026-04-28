@@ -16,6 +16,8 @@ Multi-user SaaS for discovering local businesses without websites, generating de
 2. Configure environment:
    - copy `apps/web/.env.example` to `apps/web/.env.local`
    - add Clerk and Supabase keys when available
+   - set `SITE_ADMIN_EMAILS` for emergency admin overrides
+   - adjust monthly budget caps if needed (`BUDGET_CAP_*`)
 3. Optional database bootstrap (Supabase SQL editor):
    - run `db/schema.sql`
    - run `db/rls.sql`
@@ -41,7 +43,7 @@ If Supabase is not configured, the app automatically runs in prototype mode with
    - `db/rls.sql`
    - `db/seeds.sql` (optional seed data)
 5. Restart dev server: `npm run dev` from `apps/web`.
-6. Open `/dashboard` and confirm the **Live setup checklist** shows all PASS.
+6. Open `/dashboard` and confirm the **Live setup checklist** shows all PASS (including `Usage counters table applied`).
 
 ## Branding
 

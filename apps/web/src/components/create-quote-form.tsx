@@ -12,6 +12,8 @@ export function CreateQuoteForm({ leads }: { leads: Lead[] }) {
     initialState,
   );
 
+  const noLeads = leads.length === 0;
+
   return (
     <form
       action={formAction}
@@ -24,6 +26,7 @@ export function CreateQuoteForm({ leads }: { leads: Lead[] }) {
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           required
           defaultValue=""
+          disabled={noLeads}
         >
           <option value="" disabled>
             Select lead
@@ -39,6 +42,7 @@ export function CreateQuoteForm({ leads }: { leads: Lead[] }) {
           placeholder="Package name"
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           required
+          disabled={noLeads}
         />
         <input
           name="amountGbp"
@@ -47,6 +51,7 @@ export function CreateQuoteForm({ leads }: { leads: Lead[] }) {
           placeholder="Amount GBP"
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           required
+          disabled={noLeads}
         />
       </div>
       <div className="flex items-center justify-between">
@@ -57,12 +62,17 @@ export function CreateQuoteForm({ leads }: { leads: Lead[] }) {
         </p>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || noLeads}
           className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
         >
           {isPending ? "Creating..." : "Create quote"}
         </button>
       </div>
+      {noLeads ? (
+        <p className="text-sm text-amber-700 dark:text-amber-300">
+          Add a lead first before creating quotes.
+        </p>
+      ) : null}
     </form>
   );
 }

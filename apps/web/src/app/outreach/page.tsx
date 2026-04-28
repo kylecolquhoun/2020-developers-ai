@@ -13,6 +13,11 @@ export default async function OutreachPage() {
     >
       <CreateOutreachForm leads={leads} />
       <section className="grid gap-4">
+        {outreach.length === 0 ? (
+          <article className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            No outreach drafts yet. Create one above to track contact progress.
+          </article>
+        ) : null}
         {outreach.map((item) => {
           const lead = leads.find((entry) => entry.id === item.leadId);
           return (

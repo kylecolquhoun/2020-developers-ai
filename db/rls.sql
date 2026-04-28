@@ -4,6 +4,7 @@ alter table leads enable row level security;
 alter table demo_sites enable row level security;
 alter table outreach enable row level security;
 alter table quotes enable row level security;
+alter table usage_counters enable row level security;
 
 -- Prototype baseline policy:
 -- Replace this with org- and role-aware policies after Clerk org mapping is live.
@@ -34,5 +35,10 @@ with check (true);
 
 create policy if not exists prototype_read_write_quotes
 on quotes for all
+using (true)
+with check (true);
+
+create policy if not exists prototype_read_write_usage_counters
+on usage_counters for all
 using (true)
 with check (true);

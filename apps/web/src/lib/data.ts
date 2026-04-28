@@ -10,6 +10,7 @@ import {
 } from "@/lib/prototype-data";
 import { auth } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "@/lib/env";
+import { enforceBudgetLimit } from "@/lib/budget";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
 
 type DbLeadRow = {
@@ -134,6 +135,46 @@ async function getOrgRowId(): Promise<string | null> {
   return created.id as string;
 }
 
+async function getOrgScopedLeadIds(
+  organizationId: string,
+): Promise<string[] | null> {
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return null;
+  }
+
+  const { data: leadRows, error } = await supabase
+    .from("leads")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .limit(500);
+
+  if (error) {
+    return null;
+  }
+
+  return (leadRows ?? []).map((row) => row.id as string);
+}
+
+async function assertLeadInOrganization(
+  leadId: string,
+  organizationId: string,
+): Promise<boolean> {
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return false;
+  }
+
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id")
+    .eq("id", leadId)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+
+  return Boolean(!error && data?.id);
+}
+
 export async function getLeads(): Promise<Lead[]> {
   const supabase = getSupabaseServerClient();
   if (!supabase) {
@@ -141,7 +182,7 @@ export async function getLeads(): Promise<Lead[]> {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return leads;
+    return [];
   }
 
   const { data, error } = await supabase
@@ -173,6 +214,11 @@ export async function createLead(input: {
     return { ok: false, message: "No active organization selected." };
   }
 
+  const budgetCheck = await enforceBudgetLimit(orgRowId, "leads_created");
+  if (!budgetCheck.ok) {
+    return { ok: false, message: budgetCheck.message };
+  }
+
   const payload = {
     organization_id: orgRowId,
     business_name: input.businessName,
@@ -199,15 +245,13 @@ export async function getDemoSites(): Promise<DemoSite[]> {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return demoSites;
+    return [];
   }
 
-  const { data: leadRows } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("organization_id", orgRowId)
-    .limit(500);
-  const leadIds = (leadRows ?? []).map((row) => row.id as string);
+  const leadIds = await getOrgScopedLeadIds(orgRowId);
+  if (!leadIds) {
+    return [];
+  }
   if (leadIds.length === 0) {
     return [];
   }
@@ -240,14 +284,14 @@ export async function createDemoSite(input: {
     return { ok: false, message: "No active organization selected." };
   }
 
-  const { data: leadRow } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("id", input.leadId)
-    .eq("organization_id", orgRowId)
-    .maybeSingle();
-  if (!leadRow) {
+  const leadExists = await assertLeadInOrganization(input.leadId, orgRowId);
+  if (!leadExists) {
     return { ok: false, message: "Lead not found in active organization." };
+  }
+
+  const budgetCheck = await enforceBudgetLimit(orgRowId, "demo_sites_created");
+  if (!budgetCheck.ok) {
+    return { ok: false, message: budgetCheck.message };
   }
 
   const { error } = await supabase.from("demo_sites").insert({
@@ -271,15 +315,13 @@ export async function getOutreach(): Promise<Outreach[]> {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return outreach;
+    return [];
   }
 
-  const { data: leadRows } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("organization_id", orgRowId)
-    .limit(500);
-  const leadIds = (leadRows ?? []).map((row) => row.id as string);
+  const leadIds = await getOrgScopedLeadIds(orgRowId);
+  if (!leadIds) {
+    return [];
+  }
   if (leadIds.length === 0) {
     return [];
   }
@@ -311,14 +353,17 @@ export async function createOutreach(input: {
     return { ok: false, message: "No active organization selected." };
   }
 
-  const { data: leadRow } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("id", input.leadId)
-    .eq("organization_id", orgRowId)
-    .maybeSingle();
-  if (!leadRow) {
+  const leadExists = await assertLeadInOrganization(input.leadId, orgRowId);
+  if (!leadExists) {
     return { ok: false, message: "Lead not found in active organization." };
+  }
+
+  const budgetCheck = await enforceBudgetLimit(
+    orgRowId,
+    "outreach_drafts_created",
+  );
+  if (!budgetCheck.ok) {
+    return { ok: false, message: budgetCheck.message };
   }
 
   const { error } = await supabase.from("outreach").insert({
@@ -341,15 +386,13 @@ export async function getQuotes(): Promise<Quote[]> {
   }
   const orgRowId = await getOrgRowId();
   if (!orgRowId) {
-    return quotes;
+    return [];
   }
 
-  const { data: leadRows } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("organization_id", orgRowId)
-    .limit(500);
-  const leadIds = (leadRows ?? []).map((row) => row.id as string);
+  const leadIds = await getOrgScopedLeadIds(orgRowId);
+  if (!leadIds) {
+    return [];
+  }
   if (leadIds.length === 0) {
     return [];
   }
@@ -382,14 +425,14 @@ export async function createQuote(input: {
     return { ok: false, message: "No active organization selected." };
   }
 
-  const { data: leadRow } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("id", input.leadId)
-    .eq("organization_id", orgRowId)
-    .maybeSingle();
-  if (!leadRow) {
+  const leadExists = await assertLeadInOrganization(input.leadId, orgRowId);
+  if (!leadExists) {
     return { ok: false, message: "Lead not found in active organization." };
+  }
+
+  const budgetCheck = await enforceBudgetLimit(orgRowId, "quotes_created");
+  if (!budgetCheck.ok) {
+    return { ok: false, message: budgetCheck.message };
   }
 
   const { error } = await supabase.from("quotes").insert({

@@ -1,11 +1,33 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { isClerkConfigured } from "@/lib/env";
+import { isClerkConfigured, parseCommaSeparated } from "@/lib/env";
+
+const DEFAULT_ADMIN_EMAIL_ALLOWLIST = new Set(["kylecolquhoun99@gmail.com"]);
 
 export function isAdminRole(role: string | null | undefined): boolean {
   if (!role) {
     return false;
   }
   return role === "admin" || role.endsWith(":admin");
+}
+
+export function isSiteAdmin(input: {
+  role: string | null | undefined;
+  email: string | null | undefined;
+}): boolean {
+  if (isAdminRole(input.role)) {
+    return true;
+  }
+
+  const email = input.email?.toLowerCase();
+  if (!email) {
+    return false;
+  }
+
+  const configuredAdmins = new Set(parseCommaSeparated(process.env.SITE_ADMIN_EMAILS ?? ""));
+  const allowlist =
+    configuredAdmins.size > 0 ? configuredAdmins : DEFAULT_ADMIN_EMAIL_ALLOWLIST;
+
+  return allowlist.has(email);
 }
 
 export async function getAuthContext() {

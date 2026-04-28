@@ -13,6 +13,11 @@ export default async function SitesPage() {
     >
       <CreateDemoSiteForm leads={leads} />
       <section className="grid gap-4">
+        {demoSites.length === 0 ? (
+          <article className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            No demo sites yet. Create one above to start sharing preview links.
+          </article>
+        ) : null}
         {demoSites.map((site) => {
           const lead = leads.find((item) => item.id === site.leadId);
           return (

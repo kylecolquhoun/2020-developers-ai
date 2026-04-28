@@ -12,7 +12,12 @@ export default async function LeadsPage() {
     >
       <CreateLeadForm />
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="w-full text-left text-sm">
+        {leads.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-zinc-600 dark:text-zinc-300">
+            No leads available yet for this organization. Create your first lead above.
+          </p>
+        ) : (
+          <table className="w-full text-left text-sm">
           <thead className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
             <tr>
               <th className="px-4 py-3">Business</th>
@@ -35,7 +40,8 @@ export default async function LeadsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        )}
       </section>
     </AppShell>
   );

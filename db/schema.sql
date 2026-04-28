@@ -18,7 +18,7 @@ create table if not exists memberships (
 
 create table if not exists leads (
   id uuid primary key default gen_random_uuid(),
-  organization_id uuid references organizations(id) on delete cascade,
+  organization_id uuid not null references organizations(id) on delete cascade,
   business_name text not null,
   category text not null,
   city text not null,
@@ -55,4 +55,17 @@ create table if not exists quotes (
   created_at timestamptz not null default now()
 );
 
+create table if not exists usage_counters (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references organizations(id) on delete cascade,
+  metric text not null,
+  period_start timestamptz not null,
+  current_count int not null default 0,
+  max_allowed int not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (organization_id, metric, period_start)
+);
+
 create index if not exists leads_lookup_idx on leads (business_name, city);
+create index if not exists usage_counters_lookup_idx on usage_counters (organization_id, metric, period_start);

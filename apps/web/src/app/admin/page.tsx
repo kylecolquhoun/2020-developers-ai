@@ -1,12 +1,14 @@
 import { AppShell } from "@/components/app-shell";
-import { getAuthContext, isAdminRole } from "@/lib/auth";
+import { getAuthContext, isSiteAdmin } from "@/lib/auth";
 import { teamMembers } from "@/lib/prototype-data";
 import { redirect } from "next/navigation";
 
 export default async function AdminPage() {
   const auth = await getAuthContext();
   const canAccessAdmin =
-    !auth.clerkEnabled || !auth.isSignedIn || isAdminRole(auth.role);
+    !auth.clerkEnabled ||
+    !auth.isSignedIn ||
+    isSiteAdmin({ role: auth.role, email: auth.email });
 
   if (!canAccessAdmin) {
     redirect("/dashboard");
