@@ -19,6 +19,21 @@ export function getSupabaseServerClient(): SupabaseClient | null {
 
   cached = createClient(env.supabaseUrl, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (url, options = {}) => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2_500);
+        const signals = [controller.signal];
+        if (options.signal) {
+          signals.push(options.signal);
+        }
+
+        return fetch(url, {
+          ...options,
+          signal: AbortSignal.any(signals),
+        }).finally(() => clearTimeout(timeout));
+      },
+    },
   });
 
   return cached;

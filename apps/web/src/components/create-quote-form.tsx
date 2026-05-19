@@ -36,10 +36,16 @@ export function CreateQuoteForm({ leads }: { leads: Lead[] }) {
         </select>
         <input
           name="packageName"
+          list="quote-packages"
           placeholder="Package name"
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           required
         />
+        <datalist id="quote-packages">
+          <option value="Starter Package" />
+          <option value="Growth Package" />
+          <option value="Premium Package" />
+        </datalist>
         <input
           name="amountGbp"
           type="number"

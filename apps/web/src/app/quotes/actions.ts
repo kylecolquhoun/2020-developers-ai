@@ -1,12 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAppSession } from "@/lib/auth";
 import { createQuote } from "@/lib/data";
 
 export async function createQuoteAction(
   _prevState: { ok: boolean; message: string },
   formData: FormData,
 ) {
+  const session = await requireAppSession();
+  if (!session.ok) {
+    return { ok: false, message: session.message };
+  }
+
   const leadId = String(formData.get("leadId") ?? "").trim();
   const packageName = String(formData.get("packageName") ?? "").trim();
   const amountRaw = String(formData.get("amountGbp") ?? "").trim();

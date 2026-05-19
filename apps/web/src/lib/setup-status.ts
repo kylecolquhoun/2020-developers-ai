@@ -1,4 +1,5 @@
 import { env, isClerkConfigured, isSupabaseConfigured } from "@/lib/env";
+import { probeSupabaseReachability } from "@/lib/supabase-health";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
 
 export type SetupCheck = {
@@ -32,9 +33,19 @@ export async function getSetupChecks(): Promise<SetupCheck[]> {
   ];
 
   if (isSupabaseConfigured) {
-    const supabase = getSupabaseServerClient();
-    if (supabase) {
-      const { error } = await supabase.from("organizations").select("id").limit(1);
+    const reachable = await probeSupabaseReachability();
+    checks.push({
+      label: "Supabase connection",
+      ok: reachable,
+      hint:
+        "Cannot reach your Supabase project URL. In Supabase dashboard open Project Settings → API and copy the current Project URL into NEXT_PUBLIC_SUPABASE_URL (project may be paused or deleted).",
+    });
+    if (reachable) {
+      const supabase = getSupabaseServerClient();
+      const { error } = await supabase!
+        .from("organizations")
+        .select("id")
+        .limit(1);
       checks.push({
         label: "Database schema applied",
         ok: !error,

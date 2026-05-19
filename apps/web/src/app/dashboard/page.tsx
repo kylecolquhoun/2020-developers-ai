@@ -12,9 +12,9 @@ function StatCard({ label, value }: { label: string; value: string | number }) {
 }
 
 export default async function DashboardPage() {
+  const setupChecks = await getSetupChecks();
   const { noWebsiteLeads, readySites, sentOutreach, activeQuotes } =
     await getDashboardStats();
-  const setupChecks = await getSetupChecks();
   const setupComplete = setupChecks.every((check) => check.ok);
 
   return (
