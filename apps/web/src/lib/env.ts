@@ -7,6 +7,8 @@ export const env = {
   siteAdminEmails: process.env.SITE_ADMIN_EMAILS,
   allowBootstrapAdminOverride:
     process.env.ALLOW_BOOTSTRAP_ADMIN_OVERRIDE === "true",
+  autoCleanupDemoSites: process.env.AUTO_CLEANUP_DEMO_SITES !== "false",
+  demoSiteRetentionHours: Number(process.env.DEMO_SITE_RETENTION_HOURS ?? "24"),
 };
 
 export function parseCommaSeparated(value: string | undefined): string[] {

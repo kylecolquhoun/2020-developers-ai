@@ -1,12 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAppSession } from "@/lib/auth";
 import { createOutreach, getDemoSites, getLeads } from "@/lib/data";
 
 export async function createOutreachAction(
   _prevState: { ok: boolean; message: string },
   formData: FormData,
 ) {
+  const session = await requireAppSession();
+  if (!session.ok) {
+    return { ok: false, message: session.message };
+  }
+
   const leadId = String(formData.get("leadId") ?? "").trim();
   let subject = String(formData.get("subject") ?? "").trim();
 

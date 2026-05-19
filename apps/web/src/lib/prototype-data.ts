@@ -9,12 +9,15 @@ export type Lead = {
   status: "new" | "site_ready" | "contacted" | "quoted";
 };
 
+import type { SiteConfig } from "@/lib/site-templates/types";
+
 export type DemoSite = {
   id: string;
   leadId: string;
   template: string;
   previewUrl: string;
   status: "building" | "ready";
+  siteConfig?: SiteConfig;
 };
 
 export type Outreach = {
@@ -69,15 +72,15 @@ export const demoSites: DemoSite[] = [
   {
     id: "site_001",
     leadId: "lead_001",
-    template: "plumber-pro",
-    previewUrl: "https://cityflow-plumbing.demo.2020developers.ai",
+    template: "trades-pro",
+    previewUrl: "/preview/site_001",
     status: "ready",
   },
   {
     id: "site_002",
     leadId: "lead_003",
-    template: "landscape-clean",
-    previewUrl: "https://greenoak-landscapes.demo.2020developers.ai",
+    template: "landscape-aura",
+    previewUrl: "/preview/site_002",
     status: "building",
   },
 ];

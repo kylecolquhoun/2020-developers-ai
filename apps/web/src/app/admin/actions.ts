@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { canAccessAdmin, getAuthContext } from "@/lib/auth";
+import { canAccessAdmin, requireAppSession } from "@/lib/auth";
 
 export async function updateMemberRoleAction(
   _prevState: { ok: boolean; message: string },
@@ -16,12 +16,16 @@ export async function updateMemberRoleAction(
     return { ok: false, message: "Invalid membership update request." };
   }
 
-  const context = await getAuthContext();
+  const session = await requireAppSession();
+  if (!session.ok) {
+    return { ok: false, message: session.message };
+  }
+
   const canManage = canAccessAdmin({
-    clerkEnabled: context.clerkEnabled,
-    isSignedIn: context.isSignedIn,
-    role: context.role,
-    email: context.email,
+    clerkEnabled: session.session.clerkEnabled,
+    isSignedIn: session.session.isSignedIn,
+    role: session.session.role,
+    email: session.session.email,
   });
 
   if (!canManage) {
@@ -63,12 +67,16 @@ export async function inviteMemberAction(
     return { ok: false, message: "Valid email and role are required." };
   }
 
-  const context = await getAuthContext();
+  const session = await requireAppSession();
+  if (!session.ok) {
+    return { ok: false, message: session.message };
+  }
+
   const canManage = canAccessAdmin({
-    clerkEnabled: context.clerkEnabled,
-    isSignedIn: context.isSignedIn,
-    role: context.role,
-    email: context.email,
+    clerkEnabled: session.session.clerkEnabled,
+    isSignedIn: session.session.isSignedIn,
+    role: session.session.role,
+    email: session.session.email,
   });
 
   if (!canManage) {

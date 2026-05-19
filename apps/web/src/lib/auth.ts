@@ -1,12 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { env, isClerkConfigured, parseCommaSeparated } from "@/lib/env";
 
-const DEFAULT_BOOTSTRAP_ADMIN_EMAILS = ["kylecolquhoun99@gmail.com"];
-const BOOTSTRAP_ADMIN_EMAILS = new Set(
-  parseCommaSeparated(env.siteAdminEmails).length > 0
-    ? parseCommaSeparated(env.siteAdminEmails)
-    : DEFAULT_BOOTSTRAP_ADMIN_EMAILS,
-);
+const BOOTSTRAP_ADMIN_EMAILS = new Set(parseCommaSeparated(env.siteAdminEmails));
 
 if (process.env.NODE_ENV === "production" && env.allowBootstrapAdminOverride) {
   console.warn(
@@ -38,10 +33,26 @@ export function canAccessAdmin(input: {
   role: string | null | undefined;
   email: string | null | undefined;
 }): boolean {
-  if (!input.clerkEnabled || !input.isSignedIn) {
+  if (!input.clerkEnabled) {
     return true;
   }
+  if (!input.isSignedIn) {
+    return false;
+  }
   return isAdminRole(input.role) || isBootstrapAdmin(input.email);
+}
+
+export type AppSession = Awaited<ReturnType<typeof getAuthContext>>;
+
+export async function requireAppSession(): Promise<
+  | { ok: true; session: AppSession }
+  | { ok: false; message: string }
+> {
+  const session = await getAuthContext();
+  if (session.clerkEnabled && !session.isSignedIn) {
+    return { ok: false, message: "Sign in to continue." };
+  }
+  return { ok: true, session };
 }
 
 export async function getAuthContext() {

@@ -34,9 +34,26 @@ create table if not exists demo_sites (
   lead_id uuid not null references leads(id) on delete cascade,
   template text not null,
   preview_url text not null,
+  site_config jsonb,
   status text not null default 'building' check (status in ('building', 'ready')),
   created_at timestamptz not null default now()
 );
+
+create or replace function public.apply_demo_site_config_migration()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  alter table demo_sites add column if not exists site_config jsonb;
+end;
+$$;
+
+revoke all on function public.apply_demo_site_config_migration() from public;
+grant execute on function public.apply_demo_site_config_migration() to service_role;
+
+notify pgrst, 'reload schema';
 
 create table if not exists outreach (
   id uuid primary key default gen_random_uuid(),

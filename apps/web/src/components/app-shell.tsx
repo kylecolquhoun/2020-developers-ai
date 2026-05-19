@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ReactNode } from "react";
 import { canAccessAdmin, getAuthContext } from "@/lib/auth";
+import { isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseUnavailable, probeSupabaseReachability } from "@/lib/supabase-health";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard" },
@@ -18,6 +20,9 @@ type AppShellProps = {
 };
 
 export async function AppShell({ title, description, children }: AppShellProps) {
+  if (isSupabaseConfigured) {
+    await probeSupabaseReachability();
+  }
   const auth = await getAuthContext();
   const canSeeAdmin = canAccessAdmin({
     clerkEnabled: auth.clerkEnabled,
@@ -83,6 +88,14 @@ export async function AppShell({ title, description, children }: AppShellProps) 
         </aside>
 
         <main className="space-y-4">
+          {isSupabaseConfigured && isSupabaseUnavailable() ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+              Supabase is configured but unreachable, so this session is using prototype
+              data. Update <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> in{" "}
+              <code className="font-mono">apps/web/.env.local</code> from your Supabase
+              project settings, then restart the dev server.
+            </div>
+          ) : null}
           <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
             <h1 className="text-2xl font-semibold">{title}</h1>
             {description ? (
